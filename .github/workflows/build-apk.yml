@@ -34,7 +34,7 @@ jobs:
           npm install @capacitor/core @capacitor/cli @capacitor/android --legacy-peer-deps
           npx cap init "Sowab" "com.hussien.sowab" --web-dir=dist
           npx cap add android
-          npx cap copy android
+          npx cap sync android
 
       - name: Prepare Android Manifest
         run: |
