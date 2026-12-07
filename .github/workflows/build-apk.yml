@@ -22,7 +22,7 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
 
       - name: Install dependencies and build web app
         run: |
@@ -36,11 +36,25 @@ jobs:
           npx cap add android
           npx cap copy android
 
+      - name: Prepare Android Manifest
+        run: |
+          node -e '
+          const fs = require("fs");
+          const p = "android/app/src/main/AndroidManifest.xml";
+          if (fs.existsSync(p)) {
+            let xml = fs.readFileSync(p, "utf8");
+            if (!xml.includes("android:usesCleartextTraffic")) {
+              xml = xml.replace("<application", "<application android:usesCleartextTraffic=\"true\"");
+              fs.writeFileSync(p, xml, "utf8");
+            }
+          }
+          '
+
       - name: Build Debug APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --stacktrace
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
