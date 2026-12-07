@@ -1,0 +1,118 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated player profile and overall score summary stored privately per user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the user."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Display name of the player."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 120,
+          "description": "Email address of the player."
+        },
+        "birthDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Date of birth in YYYY-MM-DD format."
+        },
+        "gender": {
+          "type": "string",
+          "enum": ["male", "female"],
+          "minLength": 4,
+          "maxLength": 6,
+          "description": "Player gender."
+        },
+        "totalScore": {
+          "type": "integer",
+          "description": "Cumulative score across completed and played stations."
+        },
+        "completedCount": {
+          "type": "integer",
+          "description": "Number of completed sub-stations."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-update timestamp."
+        }
+      },
+      "required": ["uid", "name", "email", "birthDate", "gender", "totalScore", "completedCount", "createdAt", "updatedAt"]
+    },
+    "StationRecord": {
+      "title": "StationRecord",
+      "description": "Progress record for a specific sub-station within a main level.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "levelId": {
+          "type": "integer",
+          "description": "Main level number (1-20)."
+        },
+        "stationId": {
+          "type": "integer",
+          "description": "Sub-station number (1-10)."
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Whether the station was completed."
+        },
+        "bestScore": {
+          "type": "integer",
+          "description": "Best score achieved in this station."
+        },
+        "bestAccuracy": {
+          "type": "integer",
+          "description": "Best accuracy percentage (0-100)."
+        },
+        "stars": {
+          "type": "integer",
+          "description": "Best star rating (0-3)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last save."
+        }
+      },
+      "required": ["userId", "levelId", "stationId", "completed", "bestScore", "bestAccuracy", "stars", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and aggregate stats owned strictly by userId."
+    },
+    "/users/{userId}/stations/{stationKey}": {
+      "schema": { "$ref": "#/entities/StationRecord" },
+      "description": "Per-station completion, stars, and best score records owned by userId."
+    }
+  }
+}

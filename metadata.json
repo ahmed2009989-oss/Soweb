@@ -1,0 +1,6 @@
+{
+  "name": "إصابة الحق",
+  "description": "لعبة أسئلة دينية تفاعلية بالعربية عبر ثلاث ألعاب مصغرة: القوس والسهم، الكرة الطائرة، وسلة الإجابات.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

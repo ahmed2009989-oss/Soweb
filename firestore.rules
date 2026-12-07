@@ -1,0 +1,116 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'name', 'email', 'birthDate', 'gender',
+          'totalScore', 'completedCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'name', 'email', 'birthDate', 'gender',
+          'totalScore', 'completedCount', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 80
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 120
+        && data.birthDate is string && data.birthDate.size() == 10
+        && data.birthDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.gender is string && data.gender in ['male', 'female']
+        && data.totalScore is int && data.totalScore >= 0 && data.totalScore <= 10000000
+        && data.completedCount is int && data.completedCount >= 0 && data.completedCount <= 200
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStationRecord(data) {
+      return data.keys().hasAll([
+          'userId', 'levelId', 'stationId', 'completed',
+          'bestScore', 'bestAccuracy', 'stars', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'levelId', 'stationId', 'completed',
+          'bestScore', 'bestAccuracy', 'stars', 'updatedAt'
+        ])
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.levelId is int && data.levelId >= 1 && data.levelId <= 20
+        && data.stationId is int && data.stationId >= 1 && data.stationId <= 10
+        && data.completed is bool
+        && data.bestScore is int && data.bestScore >= 0 && data.bestScore <= 100000
+        && data.bestAccuracy is int && data.bestAccuracy >= 0 && data.bestAccuracy <= 100
+        && data.stars is int && data.stars >= 0 && data.stars <= 3
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['totalScore', 'completedCount', 'updatedAt', 'name'])
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().birthDate == existing().birthDate
+        && incoming().gender == existing().gender
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+
+      match /stations/{stationKey} {
+        allow get: if isValidId(userId) && isValidId(stationKey) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(stationKey)
+          && isOwner(userId)
+          && isValidStationRecord(incoming())
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId));
+        allow update: if isValidId(userId)
+          && isValidId(stationKey)
+          && isOwner(userId)
+          && isValidStationRecord(incoming())
+          && incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'bestScore', 'bestAccuracy', 'stars', 'updatedAt'])
+          && incoming().userId == existing().userId
+          && incoming().levelId == existing().levelId
+          && incoming().stationId == existing().stationId
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow delete: if false;
+      }
+    }
+  }
+}
